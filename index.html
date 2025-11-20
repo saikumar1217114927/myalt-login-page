@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PAN Login</title>
+
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f3f4f6;padding:24px;font-family:Inter}
+.card{width:100%;max-width:420px;background:#fff;border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+h1{margin:0 0 6px;font-size:20px}
+.desc{font-size:13px;color:#666}
+.btn{width:100%;padding:12px;border:0;border-radius:12px;background:#0b74de;color:#fff;font-weight:600;cursor:pointer;margin-top:12px}
+.secondary{background:#fff;border:1px solid #ccc;color:#000;padding:10px;border-radius:10px;margin-top:10px;cursor:pointer}
+.field{margin:12px 0}
+input{padding:12px;width:100%;border:1px solid #ddd;border-radius:10px}
+.hidden{display:none}
+.mask-box{background:#f9fafb;padding:12px;border-radius:10px;border:1px solid #ddd;margin-top:10px}
+.tiny{font-size:12px;color:#666}
+</style>
+</head>
+
+<body>
+<main class="card">
+
+<!-- STEP 0: Select login method -->
+<section id="step-method">
+  <h1>Login</h1>
+  <p class="desc">Select how you want to login</p>
+
+  <button id="choose-pan" class="btn">Login using PAN</button>
+  <button id="choose-direct" class="secondary">Login using Email / Mobile</button>
+</section>
+
+<!-- STEP 0.1: Direct login -->
+<section id="step-direct" class="hidden">
+  <h1>Direct Login</h1>
+  <p class="desc">Enter Email or Mobile to receive OTP</p>
+
+  <div class="field">
+    <input id="direct-input" type="text" placeholder="Enter Email or Mobile" />
+    <div id="direct-error" class="tiny" style="color:red; display:none;">Invalid Email or Mobile</div>
+  </div>
+
+  <button id="direct-send" class="btn" disabled>Send OTP</button>
+  <button id="direct-back" class="secondary">Back</button>
+</section>
+
+<!-- STEP 1: Enter PAN -->
+<section id="step-pan" class="hidden">
+  <h1>Login with PAN</h1>
+  <p class="desc">Enter your PAN number</p>
+
+  <div class="field">
+    <input id="pan" type="text" maxlength="10" placeholder="ABCDE1234F" />
+    <div id="pan-error" class="tiny" style="color:red; display:none;">Invalid PAN format</div>
+  </div>
+
+  <button id="to-channel" class="btn" disabled>Continue</button>
+  <button id="back-method" class="secondary">Back</button>
+</section>
+
+<!-- STEP 2: Password + Masked Email/Mobile + OTP Options -->
+<section id="step-channel" class="hidden">
+  <h1>Choose Login Method</h1>
+
+  <div class="mask-box">
+    <p id="masked-email"></p>
+    <p id="masked-mobile"></p>
+  </div>
+
+  <div class="field">
+    <input id="password" type="password" placeholder="Enter Password (optional)" />
+  </div>
+
+  <button id="login-password" class="btn">Login using Password</button>
+
+  <button id="otp-email" class="secondary">Send OTP to Email</button>
+  <button id="otp-mobile" class="secondary">Send OTP to Mobile</button>
+
+  <button id="back-to-pan" class="secondary" style="margin-top:16px;">Back</button>
+</section>
+
+<!-- STEP 3: OTP -->
+<section id="step-otp" class="hidden">
+  <h1>Enter OTP</h1>
+  <p class="tiny">OTP has been sent</p>
+
+  <div class="field">
+    <input id="otp" maxlength="6" placeholder="------" />
+    <div id="otp-error" class="tiny" style="color:red; display:none;">Incorrect OTP</div>
+  </div>
+
+  <button id="verify-otp" class="btn" disabled>Verify OTP</button>
+  <button id="resend" class="secondary">Resend OTP</button>
+</section>
+
+<section id="step-success" class="hidden">
+  <h1>Login Successful</h1>
+  <p class="tiny">Redirecting...</p>
+</section>
+
+</main>
+
+<script>
+function show(id){
+  document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+}
+
+document.getElementById("choose-pan").onclick = () => show("step-pan");
+document.getElementById("choose-direct").onclick = () => show("step-direct");
+
+/* Direct login */
+const directInput = document.getElementById("direct-input");
+const directSend = document.getElementById("direct-send");
+const directError = document.getElementById("direct-error");
+
+directInput.oninput = () => {
+  const v = directInput.value.trim();
+  const email = /^[^@]+@[^@]+\.[^@]+$/;
+  const mob = /^[0-9]{10}$/;
+  const ok = email.test(v) || mob.test(v);
+
+  directError.style.display = ok ? "none" : "block";
+  directSend.disabled = !ok;
+};
+
+directSend.onclick = () => {
+  window.currentOtp = "123456";
+  show("step-otp");
+};
+document.getElementById("direct-back").onclick = () => show("step-method");
+
+/* PAN */
+const pan = document.getElementById("pan");
+const panError = document.getElementById("pan-error");
+const toChannel = document.getElementById("to-channel");
+
+pan.oninput = () => {
+  const value = pan.value.toUpperCase();
+  pan.value = value;
+  const valid = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value);
+  panError.style.display = valid ? "none" : "block";
+  toChannel.disabled = !valid;
+};
+
+toChannel.onclick = () => {
+  // Simulated masked details from backend
+  document.getElementById("masked-email").textContent = "Email: a***r@gmail.com";
+  document.getElementById("masked-mobile").textContent = "Mobile: 98******12";
+  show("step-channel");
+};
+
+document.getElementById("back-method").onclick = () => show("step-method");
+document.getElementById("back-to-pan").onclick = () => show("step-pan");
+
+/* Password login */
+document.getElementById("login-password").onclick = () => {
+  const pass = document.getElementById("password").value;
+  if(pass.trim()===""){
+    alert("Password required for password login");
+    return;
+  }
+  show("step-success");
+};
+
+/* OTP */
+document.getElementById("otp-email").onclick = () => {
+  window.currentOtp = "123456";
+  show("step-otp");
+};
+
+document.getElementById("otp-mobile").onclick = () => {
+  window.currentOtp = "123456";
+  show("step-otp");
+};
+
+const otp = document.getElementById("otp");
+const verify = document.getElementById("verify-otp");
+const otpError = document.getElementById("otp-error");
+
+otp.oninput = () => {
+  verify.disabled = otp.value.length !== 6;
+};
+
+verify.onclick = () => {
+  if (otp.value === window.currentOtp) {
+    show("step-success");
+  } else {
+    otpError.style.display = "block";
+  }
+};
+
+document.getElementById("resend").onclick = () => {
+  window.currentOtp = "123456";
+  alert("OTP Resent");
+};
+</script>
+</body>
+</html>
